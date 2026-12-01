@@ -176,7 +176,11 @@ namespace Colin.Core.Modulars.Ecses
       {
         Entity entity = Entities[i];
         EcsComPbrRender render = entity?.GetCom<EcsComPbrRender>();
-        if (render?.Model is null || _pbrUpdatedModels.Add(render.Model) is false)
+        if (render is null)
+          continue;
+        if (render.AutoYawSpeed != 0f)
+          render.Yaw = MathHelper.WrapAngle(render.Yaw + render.AutoYawSpeed * deltaSeconds);
+        if (render.Model is null || _pbrUpdatedModels.Add(render.Model) is false)
           continue;
         render.Model.Update(deltaSeconds);
       }
@@ -201,7 +205,7 @@ namespace Colin.Core.Modulars.Ecses
       device.Clear(ClearOptions.Target | ClearOptions.DepthBuffer, Color.Transparent, 1f, 0);
 
       // 全分辨率渲染, 让 3D 相机和 2D 相机在 z=0 处严格对齐; 2px 滤镜在合成时做.
-      Camera.SyncToSceneCamera(Scene.Camera, target.Width, target.Height);
+      Camera.SyncOrthoToSceneCamera(Scene.Camera, target.Width, target.Height);
       if (GameLightProvider is not null)
       {
         (Vector3 lightDirection, Vector3 lightColor) = GameLightProvider();

@@ -16,6 +16,9 @@ namespace Colin.Core.Modulars.Ecses.Components
 
     public float Yaw;
 
+    /// <summary>自动旋转速度 (弧度/秒).</summary>
+    public float AutoYawSpeed;
+
     public bool Visible = true;
 
     public void DoInitialize() { }

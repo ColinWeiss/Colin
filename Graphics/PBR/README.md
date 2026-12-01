@@ -46,8 +46,11 @@
   当前瓶子 `Depth = 120` (前景)，鲨鱼 `Depth = -120` (背景)。
 - **2px 像素滤镜**: ECS 3D 先全分辨率渲染并套游戏光照，再缩到 1/2 分辨率像素目标，
   最后用 `PointClamp` 放大 2 倍，形成 2px 像素块；2D 保持原分辨率。`Ecs.PbrPixelSize` 固定为 2。
-- **相机**: `PbrCamera.SyncToSceneCamera` 跟随 2D `Scene.Camera` 的 Position / Zoom / Rotation。
-  3D 按全分辨率同步，z=0 处与 2D 世界逐像素对齐；模型离开地面 (z≠0) 时得到近大远小。
+- **相机**: `PbrCamera.SyncOrthoToSceneCamera` 用正交投影跟随 2D `Scene.Camera` 的
+  Position / Zoom / Rotation; 3D 的 XY 与 2D 世界逐像素对齐, Z 只参与前后遮挡,
+  不再产生近大远小. `EcsComPbrRender.AutoYawSpeed` 控制实体模型绕 Y 轴自动旋转.
+- **调试**: `PbrDebugOverlay` 在屏幕模型旁显示名称/动画/模型尺寸/缩放/顶点数/三角形数/深度;
+  `F6` 开关.
 - **光照**: ECS 世界内不再使用完整的 3D 三方向光。`PbrRenderer.GameLighting = true` 时：
   游戏 2D LPV/Tile 光照负责漫反射着色；环境图负责金属/粗糙度反射；
   `LightingAdapter.CurrentSunColor/CurrentSunLightDirection` 通过 `Ecs.GameLightProvider`

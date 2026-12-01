@@ -81,6 +81,26 @@ namespace Colin.Core.Graphics.PBR
           MathF.Max(1000f, distance * 8f));
     }
 
+    /// <summary>
+    /// 正交对齐 2D 场景相机: 3D 的 XY 与 2D 世界 1:1, Z 只参与前后遮挡, 不再产生近大远小.
+    /// </summary>
+    public void SyncOrthoToSceneCamera(Colin.Core.Common.Camera sceneCamera, int viewWidth, int viewHeight, float cameraZ = 1000f)
+    {
+      float zoom = MathF.Max(0.0001f, sceneCamera.Zoom.Y);
+      float width = MathF.Max(1f, viewWidth / zoom);
+      float height = MathF.Max(1f, viewHeight / zoom);
+      Vector3 target = new Vector3(sceneCamera.Position.X, -sceneCamera.Position.Y, 0f);
+      Vector3 up = Vector3.Transform(Vector3.Up, Matrix.CreateRotationZ(sceneCamera.Rotation));
+      Position = target + new Vector3(0f, 0f, MathF.Max(1f, cameraZ));
+      Target = target;
+      Up = up;
+      Aspect = viewHeight > 0 ? viewWidth / (float)viewHeight : 1f;
+      NearPlane = 0.1f;
+      FarPlane = MathF.Max(cameraZ * 4f, 4000f);
+      View = Matrix.CreateLookAt(Position, target, up);
+      Projection = Matrix.CreateOrthographic(width, height, NearPlane, FarPlane);
+    }
+
     /// <summary>按当前环绕参数放置相机. 半径以 <see cref="Target"/> 为球心.</summary>
     public void ApplyOrbit()
     {
