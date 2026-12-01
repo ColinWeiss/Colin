@@ -50,7 +50,7 @@
   Position / Zoom / Rotation; 3D 的 XY 与 2D 世界逐像素对齐, Z 只参与前后遮挡,
   不再产生近大远小. `EcsComPbrRender.AutoYawSpeed` 控制实体模型绕 Y 轴自动旋转.
 - **调试**: `PbrDebugOverlay` 在屏幕模型旁显示名称/动画/模型尺寸/缩放/顶点数/三角形数/深度;
-  `F6` 开关.
+  `F7` 开关, 默认关闭.
 - **光照**: ECS 世界内不再使用完整的 3D 三方向光。`PbrRenderer.GameLighting = true` 时：
   游戏 2D LPV/Tile 光照负责漫反射着色；环境图负责金属/粗糙度反射；
   `LightingAdapter.CurrentSunColor/CurrentSunLightDirection` 通过 `Ecs.GameLightProvider`
@@ -63,6 +63,9 @@
   贴图直接指定金属度/粗糙度，用于预览或特殊材质。
 - **透明**: 着色器输出直通 alpha; 渲染器把 `AlphaMode.Blend` 网格按深度排队 (DepthRead +
   NonPremultiplied)。实测 `Texture2D.FromStream` 不预乘 alpha。
+- **玩家混合外观**: `CharacterComPbrBody` 把 `PlayerBody.glb` 的身体+腿渲染到 128×128 局部正交 RT；
+  `CharacterComRenderer` 在同一个角色 RT 内叠加 2D 头部、三段手臂和旧枪械部件，再整体按 1.5 倍
+  画到世界，脚底位置保持不变。身体/腿的动画片段为 `Idle/Walk/Run/Jump`。
 
 ## 用法
 
