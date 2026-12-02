@@ -24,7 +24,9 @@ namespace Colin.Core.Graphics.PBR
     /// <summary>模型空间 (绑定姿势) 包围盒; 世界包围盒见 <see cref="GetWorldBounds"/>.</summary>
     public BoundingBox Bounds = new BoundingBox(new Vector3(-0.5f), new Vector3(0.5f));
 
-    public PbrAnimationPlayer Player { get; private set; }
+    public PbrAnimationMixer Mixer { get; private set; }
+
+    public PbrAnimationPlayer Player => Mixer?.Current;
 
     public bool IsAnimated => Animations.Count > 0;
 
@@ -74,28 +76,27 @@ namespace Colin.Core.Graphics.PBR
     /// <summary>推进动画. 无动画/未播放时为无操作.</summary>
     public void Update(float deltaSeconds)
     {
-      if (Player is null || deltaSeconds <= 0f)
+      if (Mixer is null || deltaSeconds <= 0f)
         return;
-      if (Player.Advance(deltaSeconds) is false)
+      if (Mixer.Update(deltaSeconds) is false)
         return;
 
-      ResetToBindPose();
-      Player.Apply(this);
+      Mixer.Apply(this);
       UpdateNodeWorlds();
       UpdateSkins();
     }
 
     public bool Play(string animationName, bool loop = true)
-    {
-      if (Animations.TryGetValue(animationName, out PbrAnimationClip clip) is false)
-      {
-        Console.Log(ConsoleTextType.Warning, "PBR", $"模型 '{Name}' 没有动画 '{animationName}'");
-        return false;
-      }
+      => PlayBlend(animationName, loop, 0f, false);
 
-      Player = new PbrAnimationPlayer(clip) { Loop = loop };
-      ResetToBindPose();
-      Player.Apply(this);
+    /// <summary>切换动画并在 fadeSeconds 内混合; syncPhase 用于走/跑这类同周期片段.</summary>
+    public bool PlayBlend(string animationName, bool loop, float fadeSeconds, bool syncPhase = false)
+    {
+      Mixer ??= new PbrAnimationMixer(this);
+      if (Mixer.Play(animationName, loop, fadeSeconds, syncPhase) is false)
+        return false;
+
+      Mixer.Apply(this);
       UpdateNodeWorlds();
       UpdateSkins();
       return true;
@@ -112,7 +113,7 @@ namespace Colin.Core.Graphics.PBR
 
     public void StopAnimation()
     {
-      Player = null;
+      Mixer?.Stop();
       ResetToBindPose();
       UpdateNodeWorlds();
       UpdateSkins();
@@ -172,7 +173,8 @@ namespace Colin.Core.Graphics.PBR
 
     public void Dispose()
     {
-      Player = null;
+      Mixer?.Stop();
+      Mixer = null;
       for (int i = 0; i < Meshes.Count; i++)
         Meshes[i].Dispose();
       Meshes.Clear();
