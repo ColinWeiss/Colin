@@ -63,6 +63,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Graphics\PBR\PbrMaterial.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Graphics\PBR\PbrMesh.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Graphics\PBR\PbrModel.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Graphics\Skeleton2D\Skeleton2D.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Graphics\PBR\PbrModelImporter.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Graphics\PBR\PbrModelLoader.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Graphics\PBR\PbrNode.cs" />
