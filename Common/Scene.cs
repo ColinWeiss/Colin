@@ -116,6 +116,12 @@ namespace Colin.Core.Common
     public virtual void UpdatePreset() { }
     public virtual void SceneUpdate() { }
 
+    /// <summary>场景被 SceneManager 激活时调用; 用于恢复场景自己的全局指针 (本地玩家等).</summary>
+    public virtual void OnActivated() { }
+
+    /// <summary>场景被 SceneManager 停用时调用; 不要在这里释放资源, 预加载场景可能再次激活.</summary>
+    public virtual void OnDeactivated() { }
+
     private bool _skipRender = true;
     private bool _renderStarted = false;
     private int _sizeMismatchFrames;
