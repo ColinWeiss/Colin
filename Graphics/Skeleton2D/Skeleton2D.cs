@@ -1,3 +1,4 @@
+using Colin.Core.Graphics.Visual.Curve;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -22,15 +23,23 @@ namespace Colin.Core.Graphics.Skeleton2D
   {
     public string Bone { get; set; } = string.Empty;
 
+    /// <summary>关键帧之间的曲线插值; 关键帧本身可用 Step 单独打断.</summary>
+    public CurveInterpolation Interpolation { get; set; } = CurveInterpolation.Linear;
+
     public List<Skeleton2DKey> Keys { get; set; } = new();
 
     public void SortKeys()
       => Keys.Sort((left, right) => left.Time.CompareTo(right.Time));
 
     public float Sample(float time)
+      => Sample(time, 0f, false);
+
+    public float Sample(float time, float duration, bool loop)
     {
       if (Keys.Count == 0)
         return 0f;
+      if (loop && duration > 0f && time > duration)
+        time %= duration;
       if (Keys.Count == 1 || time <= Keys[0].Time)
         return Keys[0].Angle;
       if (time >= Keys[^1].Time)
@@ -53,7 +62,28 @@ namespace Colin.Core.Graphics.Skeleton2D
         return from.Angle;
       float span = to.Time - from.Time;
       float t = span > 0f ? (time - from.Time) / span : 0f;
-      return from.Angle + (to.Angle - from.Angle) * t;
+      switch (Interpolation)
+      {
+        case CurveInterpolation.SmoothStep:
+          t = t * t * (3f - 2f * t);
+          return from.Angle + (to.Angle - from.Angle) * t;
+        case CurveInterpolation.CatmullRom:
+        case CurveInterpolation.BSpline:
+          int unique = Keys.Count;
+          if (loop && duration > 0f && Keys.Count >= 3
+              && MathF.Abs(Keys[0].Time) <= 1e-3f
+              && MathF.Abs(Keys[^1].Time - duration) <= 1e-3f)
+            unique = Keys.Count - 1;
+          int previous = low > 0 ? low - 1 : loop && unique > 1 ? unique - 1 : 0;
+          int next = low + 2 < Keys.Count ? low + 2 : loop && unique > 1 ? (low + 2) % unique : Keys.Count - 1;
+          float p0 = Keys[previous].Angle;
+          float p3 = Keys[next].Angle;
+          return Interpolation == CurveInterpolation.CatmullRom
+              ? CurveMath.CatmullRom(p0, from.Angle, to.Angle, p3, t)
+              : CurveMath.BSpline(p0, from.Angle, to.Angle, p3, t);
+        default:
+          return from.Angle + (to.Angle - from.Angle) * t;
+      }
     }
   }
 
@@ -78,7 +108,7 @@ namespace Colin.Core.Graphics.Skeleton2D
     }
 
     public float SampleAngle(string bone, float time)
-      => FindTrack(bone)?.Sample(time) ?? 0f;
+      => FindTrack(bone)?.Sample(time, Duration, Loop) ?? 0f;
   }
 
   public sealed class Skeleton2DBone
