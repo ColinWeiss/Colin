@@ -1137,12 +1137,67 @@ namespace Colin.Core.Modulars.UserInterfaces
     public bool ContainsScreenPoint(Vector2 pos)
       => ContainsScreenPoint(pos.ToPoint());
 
-    /// <summary>鼠标于本元素坐标系中的位置; 界面未挂载时为 <see cref="Vector2.Zero"/> (编辑器在挂载前读它不该炸).</summary>
-    public Vector2 MousePos => Module is null ? Vector2.Zero : Module.UICamera.ConvertToWorld(MouseResponder.Position);
+    /// <summary>鼠标的 UI 世界坐标; 界面未挂载时为 <see cref="Vector2.Zero"/> (编辑器在挂载前读它不该炸).</summary>
+    public Vector2 MousePos => Module is null ? Vector2.Zero : Module.MouseWorldPosition;
 
     public Vector2 RelativeMousePos => MousePos - Layout.ScreenLocation;
 
-    public Vector2 RelativeRenderMousePos => MousePos - Layout.RenderTargetLocation;
+    /// <summary>本节点当前绘制目标坐标空间 → UI 世界坐标; Canvas 内为最近 Canvas 局部坐标, 根下为 UI 世界坐标.</summary>
+    public Matrix RenderSpaceToWorldTransform
+    {
+      get
+      {
+        Div canvas = IsCanvas ? this : UpperCanvas;
+        return canvas is null ? Matrix.Identity : canvas.GetCanvasWorldTransform();
+      }
+    }
+
+    /// <summary>鼠标在本节点当前绘制目标坐标空间中的位置.</summary>
+    public Vector2 RenderMousePos => Unproject(MouseResponder.Position);
+
+    /// <summary>鼠标相对本节点绘制目标位置; Canvas 节点自身以画布原点为基准.</summary>
+    public Vector2 RelativeRenderMousePos => RenderMousePos - (IsCanvas ? Vector2.Zero : Layout.RenderTargetLocation);
+
+    /// <summary>窗口/屏幕坐标 → 本节点当前绘制目标坐标空间 (最近 Canvas 局部坐标; 根下为 UI 世界坐标).</summary>
+    public Vector2 Unproject(Vector2 screenPoint)
+    {
+      if (Module is null)
+        return screenPoint;
+      return WorldToRenderSpace(Module.ScreenToWorld(screenPoint));
+    }
+
+    /// <summary>本节点当前绘制目标坐标空间 → 窗口/屏幕坐标.</summary>
+    public Vector2 Project(Vector2 renderSpacePoint)
+    {
+      if (Module is null)
+        return renderSpacePoint;
+      return Module.WorldToScreen(Vector2.Transform(renderSpacePoint, RenderSpaceToWorldTransform));
+    }
+
+    private Matrix GetCanvasWorldTransform()
+    {
+      if (IsCanvas is false)
+        return Matrix.Identity;
+      Div upper = UpperCanvas;
+      Vector2 position = upper is null ? Layout.ScreenLocation : Layout.RenderTargetLocation;
+      Vector2 anchor = Layout.Anchor;
+      Matrix transform =
+        Matrix.CreateTranslation(-anchor.X, -anchor.Y, 0f) *
+        Matrix.CreateScale(Layout.ScaleX, Layout.ScaleY, 1f) *
+        Matrix.CreateTranslation(anchor.X, anchor.Y, 0f) *
+        Matrix.CreateTranslation(position.X, position.Y, 0f);
+      if (upper is not null)
+        transform *= upper.GetCanvasWorldTransform();
+      return transform;
+    }
+
+    private Vector2 WorldToRenderSpace(Vector2 worldPoint)
+    {
+      Matrix transform = RenderSpaceToWorldTransform;
+      if (MathF.Abs(transform.M11) < 0.0001f || MathF.Abs(transform.M22) < 0.0001f)
+        return worldPoint;
+      return Vector2.Transform(worldPoint, Matrix.Invert(transform));
+    }
 
     public event Action OnDispose;
 

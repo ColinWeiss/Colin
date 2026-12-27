@@ -30,6 +30,12 @@
 
     public bool Enable { get; set; }
 
+    /// <summary>
+    /// 换算坐标时是否始终使用相机自身的 Width/Height 作为视口.
+    /// <br>界面相机需要开启: 渲染 Canvas 时 GraphicsDevice.Viewport 是画布尺寸, 不是窗口尺寸.</br>
+    /// </summary>
+    public bool UseOwnViewport { get; set; }
+
     public Scene Scene { get; set; }
 
     public Matrix Transform => View * Projection;
@@ -109,17 +115,30 @@
           Matrix.CreateTranslation(trCenter);
     }
 
+    private Viewport ConvertViewport
+      => UseOwnViewport
+        ? new Viewport(0, 0, Width, Height)
+        : CoreInfo.Graphics.GraphicsDevice.Viewport;
+
     public Vector2 ConvertToWorld(Vector2 mCoord)
+      => ConvertToWorld(mCoord, ConvertViewport);
+
+    /// <summary>使用指定视口反投影屏幕坐标; Canvas/离屏界面可显式指定自己的窗口视口.</summary>
+    public Vector2 ConvertToWorld(Vector2 mCoord, Viewport viewport)
     {
       Vector3 t = new Vector3(mCoord, 0);
-      t = CoreInfo.Graphics.GraphicsDevice.Viewport.Unproject(t, Projection, View, Matrix.Identity);
+      t = viewport.Unproject(t, Projection, View, Matrix.Identity);
       return new Vector2(t.X, t.Y);
     }
 
     public Vector2 ConvertToScreen(Vector2 wCoord)
+      => ConvertToScreen(wCoord, ConvertViewport);
+
+    /// <summary>使用指定视口投影世界坐标.</summary>
+    public Vector2 ConvertToScreen(Vector2 wCoord, Viewport viewport)
     {
       Vector3 t = new Vector3(wCoord, 0);
-      t = CoreInfo.Graphics.GraphicsDevice.Viewport.Project(t, Projection, View, Matrix.Identity);
+      t = viewport.Project(t, Projection, View, Matrix.Identity);
       return new Vector2(t.X, t.Y);
     }
 

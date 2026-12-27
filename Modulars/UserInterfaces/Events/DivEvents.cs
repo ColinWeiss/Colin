@@ -100,7 +100,7 @@ namespace Colin.Core.Modulars.UserInterfaces.Events
       UserInterface module = Div.Module;
       if (module is null)
         return;
-      Vector2 mousePos = module.UICamera.ConvertToWorld(MouseResponder.Position);
+      Vector2 mousePos = module.MouseWorldPosition;
       if (!DivLock)
         DivLock = true;
       module.Focus = Div;
@@ -138,7 +138,7 @@ namespace Colin.Core.Modulars.UserInterfaces.Events
       UserInterface module = Div.Module;
       if (module is null)
         return;
-      Vector2 mousePos = module.UICamera.ConvertToWorld(MouseResponder.Position);
+      Vector2 mousePos = module.MouseWorldPosition;
       Div.Interact.InteractionLast = Div.Interact.Interaction;
       if (Div.ContainsScreenPoint(mousePos.ToPoint()) && Div.Interact.IsInteractive)
         Div.Interact.Interaction = true;

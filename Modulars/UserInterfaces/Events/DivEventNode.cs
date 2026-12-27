@@ -53,7 +53,7 @@ namespace Colin.Core.Modulars.UserInterfaces.Events
       {
         Point mousePos = Point.Zero;
         if (Div.Module is not null)
-          mousePos = Div.Module.UICamera.ConvertToWorld(MouseResponder.Position).ToPoint();
+          mousePos = Div.Module.MouseWorldPosition.ToPoint();
         return Div.ContainsScreenPoint(mousePos);
       }
       return true;

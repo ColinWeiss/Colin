@@ -72,9 +72,28 @@ namespace Colin.Core.Modulars.UserInterfaces
 
     public Camera UICamera;
 
+    /// <summary>鼠标的 UI 世界坐标; 始终按窗口视口换算, 不受当前渲染目标影响.</summary>
+    public Vector2 MouseWorldPosition => ScreenToWorld(MouseResponder.Position);
+
+    /// <summary>窗口/屏幕坐标 → UI 世界坐标; 使用界面相机的窗口视口.</summary>
+    public Vector2 ScreenToWorld(Vector2 screenPoint)
+    {
+      if (UICamera is null || UICamera.Width <= 0 || UICamera.Height <= 0)
+        return screenPoint;
+      return UICamera.ConvertToWorld(screenPoint, new Viewport(0, 0, UICamera.Width, UICamera.Height));
+    }
+
+    /// <summary>UI 世界坐标 → 窗口/屏幕坐标.</summary>
+    public Vector2 WorldToScreen(Vector2 worldPoint)
+    {
+      if (UICamera is null || UICamera.Width <= 0 || UICamera.Height <= 0)
+        return worldPoint;
+      return UICamera.ConvertToScreen(worldPoint, new Viewport(0, 0, UICamera.Width, UICamera.Height));
+    }
+
     public override void DoInitialize()
     {
-      UICamera = new Camera();
+      UICamera = new Camera { UseOwnViewport = true };
       UICamera.DoInitialize(CoreInfo.ViewWidth, CoreInfo.ViewHeight);
       _onClientSizeChanged = (s, e) =>
       {
